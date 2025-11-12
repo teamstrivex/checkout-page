@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Strive X Checkout</title>
+  <style>
+    :root {
+      --bg: #0a0a0a;
+      --card: #121212;
+      --text: #f5f5f5;
+      --muted: #bdbdbd;
+      --accent: #ffd54f;
+      --accent-hover: #ffca28;
+      --accent-contrast: #1a1a1a;
+      --danger: #ff6f61;
+      --border: #222;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 40px auto;
+      padding: 0 20px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+
+    .brand {
+      font-weight: 700;
+      font-size: 1.5rem;
+      color: var(--accent);
+    }
+
+    .cart-summary {
+      display: flex;
+      gap: 16px;
+      background: var(--card);
+      padding: 12px 16px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .summary-item {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+
+    .summary-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .summary-value {
+      font-weight: 600;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    .product {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .product img {
+      width: 100%;
+      height: auto;
+      border-radius: 8px;
+      object-fit: cover;
+    }
+
+    .product-info {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .product-name {
+      font-weight: 600;
+    }
+
+    .product-price {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .qty-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button {
+      appearance: none;
+      border: none;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.05s ease;
+    }
+
+    .btn {
+      background: var(--accent);
+      color: var(--accent-contrast);
+      font-weight: 700;
+      padding: 8px 12px;
+      border-radius: 10px;
+      min-width: 40px;
+      text-align: center;
+    }
+
+    .btn:hover { background: var(--accent-hover); }
+    .btn:active { transform: translateY(1px); }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .qty {
+      min-width: 28px;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    .footer {
+      margin-top: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .total-line {
+      display: flex;
+      gap: 16px;
+      align-items: baseline;
+    }
+
+    .total-label {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .grand-total {
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .checkout-actions {
+      display: flex;
+      gap: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">Strive X</div>
+      <div class="cart-summary" aria-live="polite">
+        <div class="summary-item">
+          <span class="summary-label">Items</span>
+          <span class="summary-value" id="summaryItems">0</span>
+        </div>
+        <div class="summary-item">
+          <span class="summary-label">Total</span>
+          <span class="summary-value" id="summaryTotal">$0.00</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="grid" id="productGrid"></section>
+
+    <div class="footer">
+      <div class="total-line">
+        <span class="total-label">Grand total</span>
+        <span class="grand-total" id="grandTotal">$0.00</span>
+      </div>
+      <div class="checkout-actions">
+        <button class="btn btn-outline" id="clearCart" type="button">Clear cart</button>
+        <button class="btn" id="checkout" type="button">Checkout</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PRODUCTS = [
+      {
+        id: 'shirt-turtleneck',
+        name: 'Compression Shirt with Turtleneck',
+        price: 35.00,
+        image: 'https://kutfootball.com/cdn/shop/products/white_turtleneck_compression_shirt.jpg?v=1679438123'
+      },
+      {
+        id: 'shirt',
+        name: 'Compression Shirt',
+        price: 30.00,
+        image: 'https://www.underarmour.com/on/demandware.static/-/Sites/default/dw3c2e3c3e/images/1372586/1372586-001_FC.jpg'
+      },
+      {
+        id: 'compression-shorts',
+        name: 'Compression Shorts',
+        price: 20.00,
+        image: 'https://www.wearease.com/cdn/shop/products/compression_shorts_black.jpg?v=1681234567'
+      },
+      {
+        id: 'baggy-shorts',
+        name: 'Baggy Shorts',
+        price: 17.00,
+        image: 'https://images.football.com/products/baggy_shorts_black_yellow.jpg'
+      }
+    ];
+
+    const state = { cart: {} };
+    const formatter = new Intl.NumberFormat(undefined, {
+      style: 'currency',
+      currency: 'USD',
+      minimumFractionDigits: 2,
+    });
+
+    function renderProducts() {
+      const grid = document.getElementById('productGrid');
+      grid.innerHTML = '';
+      PRODUCTS.forEach(p => {
+        const qty = state.cart[p.id] || 0;
+        const card = document.createElement('div');
+        card.className = 'product';
+        card.innerHTML = `
+          <img src="${p.image}" alt="${p.name}" />
+          <div class="product-info">
+            <div class="product-name">${p.name}</div>
+            <div class="product-price">${formatter.format(p.price)}</div>
+          </div>
+          <div class="qty-controls">
+            <button class="btn" data-action="dec" data-id="${p.id}">−</button>
+            <div class="qty" id="qty-${p.id}">${qty}</div>
+            <button class="btn" data-action="inc" data-id="${p.id}">+</button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function updateTotals() {
+      let totalItems = 0;
+      let totalCost = 0;
+      PRODUCTS.forEach(p => {
+        const q = state.cart[p.id] || 0;
+        totalItems += q;
+        totalCost += q * p.price;
+        const qtyNode = document.getElementById(`qty-${p.id}`);
+        if (qtyNode) qtyNode.textContent = q;
+      });
+      document.getElementById('summaryItems').textContent = totalItems;
+      const formatted = formatter.format(totalCost);
+      document.getElementById('summaryTotal').textContent = formatted;
+      document.getElementById('grandTotal').textContent = formatted;
+    }
+
+    function adjustQty(id, delta) {
+      const next = Math.max(0, (state.cart[id] || 0) + delta);
+      state.cart[id] = next;
+      updateTotals();
+    }
+
+    function handleGridClick(e)
